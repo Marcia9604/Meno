@@ -1,0 +1,109 @@
+"""FastAPI 后端：课程列表 / 检索调试 / 苏格拉底 SSE 对话 / 静态托管。"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from fastapi import FastAPI
+from fastapi.responses import StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from app import config
+from app.rag.store import VectorStore
+from app.tutor import phases
+from app.tutor.agent import get_tutor
+
+app = FastAPI(title="Systematic Learning for AI")
+
+WEB_DIR = config.REPO_ROOT / "web"
+
+
+# ---------- 请求模型 ----------
+class ChatMessage(BaseModel):
+    role: str
+    content: str
+
+
+class ChatRequest(BaseModel):
+    messages: list[ChatMessage]
+    course: str | None = None
+    phase: str = phases.DEFAULT_PHASE
+
+
+class SearchRequest(BaseModel):
+    query: str
+    course: str | None = None
+    k: int = config.DEFAULT_TOP_K
+
+
+# ---------- API ----------
+@app.get("/api/health")
+def health():
+    return {
+        "status": "ok",
+        "index_ready": VectorStore.exists(),
+        "data_repo": str(config.DATA_REPO),
+        "claude": bool(config.ANTHROPIC_API_KEY),
+    }
+
+
+@app.get("/api/courses")
+def courses():
+    if not VectorStore.exists():
+        return {"index_ready": False, "courses": []}
+    store = VectorStore.load()
+    return {
+        "index_ready": True,
+        "courses": [{"name": k, "chunks": v} for k, v in store.courses().items()],
+        "phases": [{"key": p.key, "name": p.name} for p in phases.PHASES.values()],
+    }
+
+
+@app.post("/api/search")
+def search(req: SearchRequest):
+    hits = get_tutor().retrieve(req.query, req.course)[: req.k]
+    return {
+        "results": [
+            {
+                "course": h.chunk.course,
+                "file": h.chunk.file,
+                "heading": h.chunk.heading,
+                "score": round(h.score, 3),
+                "text": h.chunk.text,
+            }
+            for h in hits
+        ]
+    }
+
+
+@app.post("/api/chat")
+def chat(req: ChatRequest):
+    messages = [m.model_dump() for m in req.messages]
+    citations, stream = get_tutor().chat_stream(
+        messages, course=req.course, phase=req.phase
+    )
+
+    def sse() -> "Iterator[str]":
+        meta = {"citations": [c.__dict__ for c in citations]}
+        yield f"event: meta\ndata: {json.dumps(meta, ensure_ascii=False)}\n\n"
+        for chunk in stream:
+            yield f"event: token\ndata: {json.dumps({'text': chunk}, ensure_ascii=False)}\n\n"
+        yield "event: done\ndata: {}\n\n"
+
+    return StreamingResponse(sse(), media_type="text/event-stream")
+
+
+# ---------- 静态前端 ----------
+if WEB_DIR.exists():
+    app.mount("/", StaticFiles(directory=str(WEB_DIR), html=True), name="web")
+
+
+def main():
+    import uvicorn
+
+    uvicorn.run("app.server.app:app", host=config.HOST, port=config.PORT, reload=False)
+
+
+if __name__ == "__main__":
+    main()

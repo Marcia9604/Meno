@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Systematic Learning for AI · 苏格拉底式导师</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <aside id="sidebar">
+      <div class="brand">
+        <h1>AI 系统学习</h1>
+        <p class="tagline">苏格拉底式 · RAG 驱动</p>
+      </div>
+
+      <div class="panel">
+        <label class="panel-label">课程</label>
+        <select id="course-select"><option value="">全部课程</option></select>
+      </div>
+
+      <div class="panel">
+        <label class="panel-label">教学阶段</label>
+        <div id="phase-list" class="phase-list"></div>
+      </div>
+
+      <div class="panel status">
+        <span id="status-dot" class="dot"></span>
+        <span id="status-text">连接中…</span>
+      </div>
+    </aside>
+
+    <main id="chat">
+      <div id="messages">
+        <div class="msg tutor">
+          <div class="bubble">
+            你好，我是你的苏格拉底式 AI 学习导师。<br />
+            选一门课程和一个教学阶段，然后问我任何概念——
+            我不会直接给答案，而是用引导性的问题带你思考。
+          </div>
+        </div>
+      </div>
+
+      <form id="composer">
+        <textarea id="input" rows="1" placeholder="输入你想探讨的概念或问题…（Enter 发送 / Shift+Enter 换行）"></textarea>
+        <button type="submit" id="send">发送</button>
+      </form>
+    </main>
+  </div>
+
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

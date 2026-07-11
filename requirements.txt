@@ -1,0 +1,11 @@
+# 后端
+fastapi>=0.110
+uvicorn[standard]>=0.27
+pydantic>=2.6
+
+# RAG
+numpy>=1.26
+sentence-transformers>=2.6   # 本地 embedding（bge-m3）；未安装时自动降级为哈希伪 embedding
+
+# 生成（可选）——未配置 ANTHROPIC_API_KEY 时走离线 stub
+anthropic>=0.40
