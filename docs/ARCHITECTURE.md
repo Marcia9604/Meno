@@ -136,8 +136,23 @@ Systematic-Learning-for-AI/
 **RAG 在其中的角色**：每个 Phase 生成前，先检索该模块相关的拆解片段作为"事实依据"注入 prompt，
 确保引导问题、变式题、评估标准都**扎根于真实课程内容**，而非模型臆想。
 
-> 骨架阶段实现了 Phase 状态流转 + 检索注入 + 单轮生成；完整的"90% 翻页门槛 / 掌握度评级 / 复习调度"
-> 可在此基础上按 `CLAUDE.md` 规则续接（见 §8 路线图）。
+### 6.1 掌握度闭环（已实现）
+
+教学不再是无状态单轮，而是一个带记忆的闭环：
+
+```
+学生回答 → mastery 评估（Claude 对照检索依据打分 / 离线启发式降级）
+         → A(≥90) 翻页  ·  B(70-89) 补充重测  ·  C(<70) 回溯  ·  <60 完整重修
+         → progress 持久化（每模块 phase/mastery/评分历史）
+         → A 级则 scheduler 按艾宾浩斯间隔写入复习计划（+1/+3/+7/+14/+30 天）
+```
+
+对应模块：
+- `app/tutor/mastery.py` — 评分 + A/B/C 评级 + 下一步动作（R2 90% 翻页门槛）
+- `app/tutor/progress.py` — 学习者进度持久化 + 阶段推进/回溯状态机
+- `app/tutor/scheduler.py` — 艾宾浩斯复习调度（写 `review_schedule.json`）
+
+> `SCHEDULE_PATH` 可指向 `deep-learning-data` 的同名文件，与既有教学系统共用一份复习计划。
 
 ---
 
@@ -149,14 +164,18 @@ Systematic-Learning-for-AI/
 | GET | `/api/courses` | 列出已索引课程及模块数 |
 | POST | `/api/search` | `{query, course?, k?}` → 检索片段（调试用） |
 | POST | `/api/chat` | `{messages, course?, phase?}` → **SSE** 流式苏格拉底回复 + 引用 |
+| POST | `/api/grade` | `{concept, answer, course, module_id, phase}` → 掌握度评级 + 阶段推进 + 复习排期 |
+| GET | `/api/progress` | `?learner_id` → 各模块进度 + 到期复习清单 |
 
 ---
 
 ## 8. 演进路线（骨架之后）
 
 1. **向量库平替**：语料超万级 chunk 时，`store.py` 换 LanceDB/Chroma（接口已隔离）。
-2. **掌握度闭环**：接入 `CLAUDE.md` 的 90% 翻页门槛、`review_schedule.json` 艾宾浩斯复习调度。
-3. **进度持久化**：学生档案/进度落库（当前为无状态骨架）。
-4. **增量索引**：按文件 mtime 只重编变更块。
-5. **多模态来源**：AIE 视频转写稿接入同一分块流水线（已兼容 `AI_Engineer_WorldsFair_2026`）。
-6. **NotebookLM 联动**：按 `CLAUDE.md` §8 用 `nlm` 生成测验/闪卡回灌语料。
+2. **前端接掌握度**：把 `/api/grade` `/api/progress` 接进前端（阶段进度条、评级反馈、到期复习提醒）。
+3. **增量索引**：按文件 mtime 只重编变更块。
+4. **多模态来源**：AIE 视频转写稿接入同一分块流水线（已兼容 `AI_Engineer_WorldsFair_2026`）。
+5. **NotebookLM 联动**：按 `CLAUDE.md` §8 用 `nlm` 生成测验/闪卡回灌语料。
+6. **知识输出（Phase 8）**：A 级模块产出直投 Business 内容流水线。
+
+> ✅ 已实现：掌握度闭环（90% 翻页门槛）、进度持久化、艾宾浩斯复习调度（见 §6.1）。

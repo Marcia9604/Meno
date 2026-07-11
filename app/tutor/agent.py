@@ -11,7 +11,9 @@ from typing import Iterator
 from app import config
 from app.rag.retriever import get_retriever
 from app.rag.store import Hit
-from app.tutor import phases
+from app.tutor import phases, scheduler
+from app.tutor.mastery import Grade, MasteryEvaluator
+from app.tutor.progress import ProgressStore
 
 
 @dataclass
@@ -42,6 +44,7 @@ def _context_blocks(hits: list[Hit]) -> list[str]:
 class Tutor:
     def __init__(self):
         self._claude = self._init_claude()
+        self._evaluator = MasteryEvaluator(claude=self._claude)
 
     def _init_claude(self):
         if not config.ANTHROPIC_API_KEY:
@@ -96,6 +99,42 @@ class Tutor:
             yield f"{i}. 《{h.chunk.course}》· {h.chunk.heading}（相似度 {h.score:.2f}）\n   {snippet}…\n"
         yield ("\n配置 ANTHROPIC_API_KEY 后，我会基于这些依据用苏格拉底方式"
                "引导你思考，而不是直接给答案。你觉得这些依据里，哪一点最关键？")
+
+
+    def grade(self, concept: str, student_answer: str, course: str,
+              module_id: str, phase: str, learner_id: str = "default") -> dict:
+        """评估学生回答 → 记录进度 → A 级则排复习。返回评分 + 更新后的模块状态。"""
+        hits = self.retrieve(concept, course)
+        grade: Grade = self._evaluator.grade(
+            concept, student_answer, _context_blocks(hits)
+        )
+
+        store = ProgressStore(learner_id)
+        state = store.record_grade(
+            course, module_id, phase, grade.score, grade.level, grade.action
+        )
+
+        review = None
+        if grade.level == "A":
+            review = scheduler.record_completion(
+                course, module_id, title=concept, mastery="A"
+            )
+
+        return {
+            "grade": grade.to_dict(),
+            "module": state.to_dict(),
+            "next_phase": state.phase,
+            "review": review,
+            "citations": [c.__dict__ for c in _citations(hits)],
+        }
+
+    def progress(self, learner_id: str = "default") -> dict:
+        store = ProgressStore(learner_id)
+        return {
+            "learner_id": learner_id,
+            "modules": store.overview(),
+            "due_reviews": scheduler.due_modules(),
+        }
 
 
 _tutor: Tutor | None = None

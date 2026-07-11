@@ -37,6 +37,15 @@ class SearchRequest(BaseModel):
     k: int = config.DEFAULT_TOP_K
 
 
+class GradeRequest(BaseModel):
+    concept: str
+    answer: str
+    course: str
+    module_id: str
+    phase: str = "pressure"
+    learner_id: str = "default"
+
+
 # ---------- API ----------
 @app.get("/api/health")
 def health():
@@ -75,6 +84,20 @@ def search(req: SearchRequest):
             for h in hits
         ]
     }
+
+
+@app.post("/api/grade")
+def grade(req: GradeRequest):
+    """评估学生回答，推进/回溯教学阶段，A 级自动排复习。"""
+    return get_tutor().grade(
+        concept=req.concept, student_answer=req.answer, course=req.course,
+        module_id=req.module_id, phase=req.phase, learner_id=req.learner_id,
+    )
+
+
+@app.get("/api/progress")
+def progress(learner_id: str = "default"):
+    return get_tutor().progress(learner_id)
 
 
 @app.post("/api/chat")
