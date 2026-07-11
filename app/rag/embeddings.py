@@ -60,10 +60,25 @@ class HashEmbedder:
         return out / norms
 
 
-def get_embedder() -> Embedder:
-    """优先真实模型，失败则降级。"""
+def get_embedder(allow_fallback: bool = True) -> Embedder:
+    """优先真实模型，失败则降级。
+
+    EMBED_MODEL 可以是 HuggingFace 名称（BAAI/bge-m3）或本地已下载的目录路径。
+    国内网络可设 HF_ENDPOINT=https://hf-mirror.com 走镜像。
+    首次构建索引若想强制用真模型（不静默降级），设 allow_fallback=False。
+    """
     try:
         return LocalEmbedder()
-    except Exception as e:  # 未安装/未下载模型
-        print(f"[embeddings] 本地模型不可用 ({e.__class__.__name__})，降级为哈希伪 embedding。")
+    except Exception as e:  # 未安装 / 未下载模型 / 网络被拦
+        hint = (
+            "本地 embedding 模型不可用。可能原因与对策：\n"
+            "  · 未安装：pip install sentence-transformers\n"
+            "  · 网络被拦（如 huggingface.co 403）：换到不受限网络首次下载，"
+            "或设 HF_ENDPOINT=https://hf-mirror.com 走镜像，\n"
+            "    或先手动下载模型再把 EMBED_MODEL 指向本地目录\n"
+            f"  · 原始错误：{e.__class__.__name__}: {e}"
+        )
+        if not allow_fallback:
+            raise RuntimeError(hint) from e
+        print(f"[embeddings] {hint}\n[embeddings] 暂降级为哈希伪 embedding（检索质量低，仅供跑通）。")
         return HashEmbedder()

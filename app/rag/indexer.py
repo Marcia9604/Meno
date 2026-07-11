@@ -7,8 +7,9 @@ from app.rag.chunker import chunk_markdown, course_of, iter_corpus_files
 from app.rag.store import VectorStore
 
 
-def build_index(batch_size: int = 64) -> VectorStore:
-    embedder = embeddings.get_embedder()
+def build_index(batch_size: int = 64, strict: bool = False) -> VectorStore:
+    """strict=True 时若真模型加载失败直接报错，不静默降级为哈希（首次正式建库用）。"""
+    embedder = embeddings.get_embedder(allow_fallback=not strict)
     print(f"[indexer] embedder = {embedder.name} (dim={embedder.dim})")
 
     all_chunks = []
@@ -45,4 +46,6 @@ def build_index(batch_size: int = 64) -> VectorStore:
 
 
 if __name__ == "__main__":
-    build_index()
+    import sys
+
+    build_index(strict="--strict" in sys.argv)

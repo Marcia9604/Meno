@@ -28,11 +28,22 @@ pip install -r requirements.txt
 
 # 2) 构建索引（遍历语料 → 分块 → 本地 embedding → 持久化到 data/index/）
 python scripts/build_index.py
+#   首次会自动下载 bge-m3 神经 embedding 模型（约 2GB，需联网一次，之后离线可用）
+#   想在真模型加载失败时直接报错（而非静默降级哈希）：加 --strict
 
 # 3) 启动服务
 python -m app.server.app
 #   → 打开 http://127.0.0.1:8000
 ```
+
+### 关于 embedding 模型（检索质量的关键）
+
+- **默认 `bge-m3`（神经 embedding）**：真正"按意思找"，是能日常使用的前提。首次
+  构建索引时从 HuggingFace 下载一次（约 2GB），之后完全本地、离线、零成本。
+- **哈希降级**：若未安装模型或网络受限，系统自动降级为非语义的哈希 embedding —— 能跑通
+  全链路，但检索按字面匹配、质量低，**仅用于开发/演示**。日志会明确提示当前用的是哪种。
+- **网络受限时**：在不受限网络首次下载；或设 `HF_ENDPOINT=https://hf-mirror.com` 走镜像；
+  或手动下载后把 `EMBED_MODEL` 指向本地目录。见 `.env.example`。
 
 配置项见 [`.env.example`](.env.example)。要启用 Claude 生成，设置 `ANTHROPIC_API_KEY` 即可；
 否则前端会进入"离线演示模式"，仍展示真实检索结果。
