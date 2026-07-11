@@ -12,6 +12,7 @@ from app import config
 from app.rag.retriever import get_retriever
 from app.rag.store import Hit
 from app.tutor import phases, scheduler
+from app.tutor.application import ApplicationEngine
 from app.tutor.mastery import Grade, MasteryEvaluator
 from app.tutor.progress import ProgressStore
 
@@ -45,6 +46,7 @@ class Tutor:
     def __init__(self):
         self._claude = self._init_claude()
         self._evaluator = MasteryEvaluator(claude=self._claude)
+        self._app_engine = ApplicationEngine(claude=self._claude)
 
     def _init_claude(self):
         if not config.ANTHROPIC_API_KEY:
@@ -125,6 +127,15 @@ class Tutor:
             "module": state.to_dict(),
             "next_phase": state.phase,
             "review": review,
+            "citations": [c.__dict__ for c in _citations(hits)],
+        }
+
+    def project(self, concept: str, course: str | None = None) -> dict:
+        """基于检索依据，为一个概念生成可动手的实战任务（落地到真实应用）。"""
+        hits = self.retrieve(concept, course)
+        proj = self._app_engine.make_project(concept, _context_blocks(hits))
+        return {
+            "project": proj.to_dict(),
             "citations": [c.__dict__ for c in _citations(hits)],
         }
 

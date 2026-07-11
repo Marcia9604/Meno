@@ -46,6 +46,11 @@ class GradeRequest(BaseModel):
     learner_id: str = "default"
 
 
+class ProjectRequest(BaseModel):
+    concept: str
+    course: str | None = None
+
+
 # ---------- API ----------
 @app.get("/api/health")
 def health():
@@ -98,6 +103,12 @@ def grade(req: GradeRequest):
 @app.get("/api/progress")
 def progress(learner_id: str = "default"):
     return get_tutor().progress(learner_id)
+
+
+@app.post("/api/project")
+def project(req: ProjectRequest):
+    """为一个概念生成可动手的实战任务，把知识落到真实应用。"""
+    return get_tutor().project(concept=req.concept, course=req.course)
 
 
 @app.post("/api/chat")

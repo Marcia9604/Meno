@@ -154,6 +154,20 @@ Systematic-Learning-for-AI/
 
 > `SCHEDULE_PATH` 可指向 `deep-learning-data` 的同名文件，与既有教学系统共用一份复习计划。
 
+### 6.2 落地到真实应用（已实现）
+
+学习目标不是"听懂"，而是"能用"。`app/tutor/application.py` 在概念学完后，基于检索依据
+生成一个**可动手的小项目/代码任务**（真实场景 + 步骤 + 起步提示 + 可自查的验收标准），
+而非空泛的"想一个案例"。前端 `🛠 实战` 按钮直接触发。
+
+### 6.3 前端交互（已接掌握度闭环）
+
+前端把三种交互 + 进度闭环接进同一界面：
+- **发送** → 苏格拉底 SSE 引导问答
+- **📝 评分** → 提交理解 → 掌握度评级 + 阶段自动推进/回溯 + 复习排期
+- **🛠 实战** → 生成落地任务
+- **侧栏进度面板** + **到期复习横幅** → 学习者随时看到自己的进度与待复习
+
 ---
 
 ## 7. API 契约
@@ -166,6 +180,7 @@ Systematic-Learning-for-AI/
 | POST | `/api/chat` | `{messages, course?, phase?}` → **SSE** 流式苏格拉底回复 + 引用 |
 | POST | `/api/grade` | `{concept, answer, course, module_id, phase}` → 掌握度评级 + 阶段推进 + 复习排期 |
 | GET | `/api/progress` | `?learner_id` → 各模块进度 + 到期复习清单 |
+| POST | `/api/project` | `{concept, course?}` → 可动手的实战任务（把概念落到真实应用） |
 
 ---
 
