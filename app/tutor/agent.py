@@ -139,6 +139,32 @@ class Tutor:
             "citations": [c.__dict__ for c in _citations(hits)],
         }
 
+    def coach(self, concept: str, answer: str, learner_id: str = "default") -> dict:
+        """学习教练 Agent：一个真正的 think→act→observe 循环（LLM 自主调工具 + 反思）。
+
+        课程大纲仍固定；本 agent 只在一个概念内自主运作，跑通后把结果落进进度。
+        """
+        from app.rag.retriever import get_retriever
+        from app.tutor.coach_agent import CoachAgent
+
+        retriever = None
+        try:
+            retriever = get_retriever()
+        except Exception:
+            pass
+        agent = CoachAgent(retriever=retriever, evaluator=self._evaluator, claude=self._claude)
+        result = agent.run(concept, answer, learner_id)
+
+        # 循环终点若已判级，落进掌握度闭环（与既有系统衔接）
+        lvl = result.get("final_level")
+        if lvl:
+            store = ProgressStore(learner_id)
+            grade = next((s["observation"] for s in reversed(result["steps"])
+                          if s["action"] == "grade_answer"), {})
+            store.record_grade(concept, "coach", "coach", grade.get("score", 0), lvl,
+                               {"A": "advance"}.get(lvl, "supplement"))
+        return result
+
     def progress(self, learner_id: str = "default") -> dict:
         store = ProgressStore(learner_id)
         return {

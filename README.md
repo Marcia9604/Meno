@@ -22,6 +22,21 @@
 - **入口**：`/lesson.html?id=claude-api-messages`；课程目录 `GET /api/lessons`。
 - **自测**：`npm run test:core`（逻辑单测，6/6）、`npm run test:e2e`（真浏览器驱动答错流；需先起服务 + `npm i`）。
 
+## v2.1 · 学习教练 Agent（真正的 agent loop）
+
+课程大纲仍写死（#1 可控），但把「教一个概念」升级为**自主 agent**，补齐 agent 四要素中的 2/3/4：
+
+- **#2 工具调用**：`app/tutor/coach_agent.py` 定义工具（`search_knowledge` / `grade_answer` /
+  `make_supplement` / `finish`），由 **LLM 自己决定何时调哪个**（有 `ANTHROPIC_API_KEY` 时走 Claude
+  tool-use；无 key 时确定性 planner 兜底，跑同一循环）。
+- **#3 think→act→observe 循环**：不停「想→调工具→看结果→再想」直到达标或收尾——正是本课程教的
+  Messages API agent loop。
+- **#4 反思**：对自己的评分做自检，判得过严/过宽会自动修正（如「答案有实质推理却判 C → 上调 B」）。
+- **入口**：`POST /api/coach {concept, answer}` → 返回完整 think/act/observe 轨迹。
+- **自测**：`python tests/test_coach_agent.py`（9 项：多步循环 / 工具调用 / 收尾 / 反思上调下调）。
+
+> 与之前诊断的对照：系统整体仍是「固定课程 + RAG」混合架构；**教练 agent 是其中一处货真价实的 agent**。
+
 ## 特性
 
 - **RAG 驱动**：回答与出题都基于检索到的拆解语料，扎根事实、不幻觉。

@@ -51,6 +51,12 @@ class ProjectRequest(BaseModel):
     course: str | None = None
 
 
+class CoachRequest(BaseModel):
+    concept: str
+    answer: str
+    learner_id: str = "default"
+
+
 # ---------- API ----------
 @app.get("/api/health")
 def health():
@@ -133,6 +139,12 @@ def lessons():
 def project(req: ProjectRequest):
     """为一个概念生成可动手的实战任务，把知识落到真实应用。"""
     return get_tutor().project(concept=req.concept, course=req.course)
+
+
+@app.post("/api/coach")
+def coach(req: CoachRequest):
+    """学习教练 Agent：真正的 think→act→observe 循环（自主调工具 + 反思）。返回完整轨迹。"""
+    return get_tutor().coach(concept=req.concept, answer=req.answer, learner_id=req.learner_id)
 
 
 @app.post("/api/chat")
