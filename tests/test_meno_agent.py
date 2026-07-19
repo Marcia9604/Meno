@@ -16,7 +16,7 @@ class FakeEvaluator:
 
 class FakeHit:
     class C:
-        course = "Claude Platform 101"; heading = "Messages API"; text = "messages 数组就是对话状态的载体。"
+        course = "AI"; heading = "Agent Loop"; text = "messages 数组就是对话状态的载体。"
     chunk = C(); score = 0.7
 
 class FakeRetriever:
@@ -44,7 +44,7 @@ check("终点产出补充材料", r["outcome"] == "remediation_ready")
 
 # 场景 2：达标 → 应尽快收尾（评分→finish）
 a2 = MenoAgent(retriever=FakeRetriever(), evaluator=FakeEvaluator(95, "A", []))
-r2 = a2.run("Messages API", "messages 数组就是对话状态，append 回去 Claude 才记得。")
+r2 = a2.run("Messages API", "messages 数组就是对话状态，append 回去模型才记得。")
 check("达标：短路收尾(mastered)", r2["outcome"] == "mastered" and r2["final_level"] == "A")
 
 # 场景 3：#4 反思 —— 答案有实质推理却被判 C，反思应上调为 B

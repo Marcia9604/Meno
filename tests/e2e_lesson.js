@@ -2,7 +2,7 @@
  * 需服务器在 127.0.0.1:8000。运行：node tests/e2e_lesson.js */
 const { chromium } = require("playwright-core");
 const EXE = "/opt/pw-browsers/chromium-1194/chrome-linux/chrome";
-const URL = "http://127.0.0.1:8000/lesson.html?id=claude-api-messages";
+const URL = "http://127.0.0.1:8000/lesson.html?id=openai-agent-loop";
 
 (async () => {
   const browser = await chromium.launch({ executablePath: EXE, args: ["--no-sandbox"] });

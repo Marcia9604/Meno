@@ -4,7 +4,7 @@
 用法：
     python scripts/build_index.py
 环境变量：
-    DATA_REPO   语料库路径（默认 ../deep-learning-data）
+    DATA_REPO   语料库路径（默认 data/sample_corpus）
     EMBED_MODEL 本地 embedding 模型（默认 BAAI/bge-m3）
 """
 import sys

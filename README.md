@@ -59,11 +59,10 @@ planner runs the *same* loop over the *same* tools — so the whole app works of
 ```bash
 pip install -r requirements.txt
 
-# (optional) point at a corpus of deconstructed course notes for the RAG knowledge base
-export DATA_REPO=../deep-learning-data
-
-# build the retrieval index (uses OpenAI embeddings if OPENAI_API_KEY is set, else local bge-m3)
+# build the retrieval index over the bundled sample corpus (data/sample_corpus)
+# uses OpenAI embeddings if OPENAI_API_KEY is set, else a local model / offline fallback.
 python scripts/build_index.py
+#   to use your own notes instead:  export DATA_REPO=/path/to/notes CORPUS_DIRS=folderA,folderB
 
 # enable the AI (Socratic generation, grading, the Meno agent). Without it, everything degrades gracefully.
 export OPENAI_API_KEY=sk-...

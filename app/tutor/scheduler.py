@@ -3,8 +3,7 @@
 复习调度规则：模块达 A（≥90）后写入 review_schedule.json，按间隔表排下次复习。
 间隔（review_count → 天数）：0→1, 1→3, 2→7, 3→14, 4+→30。
 
-调度文件默认落到本 repo 的 data/review_schedule.json；也可通过 SCHEDULE_PATH 指到
-deep-learning-data 的同名文件，与既有教学系统共用一份。
+调度文件默认落到 data/review_schedule.json；也可通过 SCHEDULE_PATH 指到别处，
 """
 from __future__ import annotations
 

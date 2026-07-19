@@ -1,5 +1,5 @@
 {
-  "name": "systematic-learning-for-ai",
+  "name": "meno",
   "version": "0.2.0",
   "private": true,
   "description": "交互式 AI 学习课程 —— 前端与测试（后端为 Python/FastAPI）",
