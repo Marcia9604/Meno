@@ -1,26 +1,9 @@
-# 索引生成物
-data/index/*.npz
-data/index/*.jsonl
+# Private learner evidence and progress stay local.
+learner/*
+!learner/.gitkeep
+!learner/README.md
 
-# 学习者状态（运行时生成）
-data/progress/
-data/review_schedule.json
-
-# Python
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-*.egg-info/
-
-# 环境
-.env
-
-# 编辑器/系统
+# Local tooling and operating-system files.
 .DS_Store
-.idea/
-.vscode/
-
-# 测试用 node 依赖（e2e 浏览器测试，需 npm i）
-node_modules/
-package-lock.json
+.claude/settings.local.json
+.codex/
