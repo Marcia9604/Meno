@@ -40,9 +40,10 @@
 
     function renderPhases() {
       var cur = steps[idx].phaseIdx;
+      var syms = ["①","②","③","④","⑤","⑥","⑦"];
       phasesEl.innerHTML = phaseTypes.map(function (n, i) {
         var cls = i === cur ? "active" : (i < cur ? "done" : "");
-        return '<div class="ph ' + cls + '"><span class="pn">' + ["①","②","③","④"][i] + "</span>" + esc(n) + "</div>";
+        return '<div class="ph ' + cls + '"><span class="pn">' + (syms[i] || (i + 1)) + "</span>" + esc(n) + "</div>";
       }).join("");
       progfill.style.width = Math.round(idx / (steps.length - 1) * 100) + "%";
     }
@@ -74,6 +75,7 @@
       if (s.kind === "socratic") return renderSocratic(s);
       if (s.kind === "quiz") return renderQuiz(s);
       if (s.kind === "project") return renderProject(s);
+      if (s.kind === "coach") return renderCoach(s);
       return "";
     }
     function card(ekCls, eb, title, body) {
@@ -108,6 +110,13 @@
         "<div class='rs'>做项目卡住时随时查</div></div><span class='p2'>第二部分 · RAG</span></div>" +
         "<div class='rag-body' id='ragbody'>" + ragAsks + "<div class='rag-answer' id='raga'></div></div></div>");
     }
+    function renderCoach(s) {
+      return card("proj", s.eyebrow, esc(s.title),
+        "<p>" + s.intro + "</p>" +
+        "<textarea id='coach-answer' class='coach-ta' placeholder='" + esc(s.placeholder) + "'></textarea>" +
+        "<button class='mini-btn' id='coach-run'>" + esc(s.cta) + "</button>" +
+        "<div class='coach-trace' id='coach-trace'></div>");
+    }
     function choicesHtml(options) {
       return "<div class='choices' id='choices'>" + options.map(function (o, i) {
         return "<button class='choice' data-i='" + i + "'><span class='mk'>✓</span><span>" + esc(o.text) + "</span></button>";
@@ -121,6 +130,61 @@
       else if (s.kind === "socratic") wireSocratic(s);
       else if (s.kind === "quiz") wireQuiz(s);
       else if (s.kind === "project") wireProject(s);
+      else if (s.kind === "coach") wireCoach(s);
+    }
+    function wireCoach(s) {
+      unlock(); // 复盘不阻塞完成
+      var runBtn = document.getElementById("coach-run"),
+          traceEl = document.getElementById("coach-trace"),
+          ta = document.getElementById("coach-answer");
+      var ICON = { grade_answer: "📊 评分", search_knowledge: "🔍 查知识库", make_supplement: "📝 生成补充", finish: "🏁 收尾" };
+      runBtn.addEventListener("click", function () {
+        var answer = (ta.value || "").trim();
+        if (!answer) { ta.focus(); return; }
+        runBtn.disabled = true; runBtn.textContent = "教练在思考…";
+        traceEl.innerHTML = "<div class='coach-thinking'>🧠 教练 agent 启动 think → act → observe 循环…</div>";
+        fetch("/api/coach", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ concept: s.concept, answer: answer })
+        }).then(function (r) { return r.json(); }).then(function (d) {
+          traceEl.innerHTML = "<div class='coach-meta'>🎯 " + esc(d.goal) +
+            " · 驱动：<b>" + (d.driver === "claude" ? "Claude 自主决策" : "离线 planner") +
+            "</b> · 终点：<b>" + esc(d.outcome) + "</b></div>";
+          var steps = d.steps || [];
+          (function reveal(i) {
+            if (i >= steps.length) {
+              var tail = document.createElement("div");
+              tail.className = "coach-done";
+              tail.innerHTML = "✅ 循环结束 —— 这就是一个真 agent：<b>它自己决定调哪个工具、转了几圈、还检查了自己的判断</b>。";
+              traceEl.appendChild(tail); return;
+            }
+            var st = steps[i], el = document.createElement("div");
+            el.className = "ctrace"; el.style.animationDelay = "0s";
+            el.innerHTML =
+              "<div class='ct-n'>" + (i + 1) + "</div><div class='ct-body'>" +
+              "<div class='ct-think'>🧠 " + esc(st.thought) + "</div>" +
+              "<div class='ct-act'>🖐 " + (ICON[st.action] || esc(st.action)) + "</div>" +
+              "<div class='ct-obs'>👀 " + esc(shortObs(st.observation)) + "</div>" +
+              (st.reflection ? "<div class='ct-ref'>🔁 反思：" + esc(st.reflection) + "</div>" : "") +
+              "</div>";
+            traceEl.appendChild(el);
+            traceEl.scrollIntoView({ block: "end", behavior: "smooth" });
+            setTimeout(function () { reveal(i + 1); }, 850);
+          })(0);
+          runBtn.textContent = "再试一次（换个说法）"; runBtn.disabled = false;
+        }).catch(function (e) {
+          traceEl.innerHTML = "<div class='coach-thinking'>⚠️ 教练调用失败：" + esc(e.message) + "</div>";
+          runBtn.disabled = false; runBtn.textContent = s.cta;
+        });
+      });
+    }
+    function shortObs(o) {
+      if (!o) return "";
+      if (o.level) return "评为 " + o.level + "（" + o.score + " 分）" + (o.reflected ? " · 已自检" : "");
+      if (o.passages) return "检索到 " + o.passages.length + " 段依据";
+      if (o.supplement) return String(o.supplement).slice(0, 60);
+      if (o.outcome) return o.outcome + "：" + (o.summary || "");
+      return JSON.stringify(o).slice(0, 70);
     }
     function wireCompare(s) {
       var seen = {}, tgs = document.getElementById("tgs");

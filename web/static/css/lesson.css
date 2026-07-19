@@ -105,6 +105,23 @@ h2 { font-size: clamp(1.35rem, 3.4vw, 1.9rem); font-weight: 800; letter-spacing:
 .rag-cites { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .rag-cites .c { font-family: var(--mono); font-size: 10.5px; background: var(--blue-soft); color: var(--blue); border: 1px solid var(--blue); border-radius: 6px; padding: 3px 8px; }
 
+/* coach agent 复盘 —— think→act→observe 轨迹可视化 */
+.coach-ta { width: 100%; margin-top: 18px; background: var(--surface-2); border: 1.5px solid var(--border); border-radius: 13px; padding: 14px 16px; font-family: inherit; font-size: .96rem; color: var(--ink); line-height: 1.6; resize: vertical; min-height: 84px; }
+.coach-ta:focus { outline: none; border-color: var(--blue); }
+.coach-thinking { margin-top: 16px; color: var(--muted); font-size: .95rem; padding: 14px; background: var(--surface-2); border: 1px dashed var(--border-strong); border-radius: 12px; }
+.coach-meta { margin-top: 16px; font-size: .88rem; color: var(--muted); font-family: var(--mono); background: var(--blue-soft); border: 1px solid var(--blue); border-radius: 10px; padding: 10px 13px; }
+.coach-meta b { color: var(--blue); }
+.coach-trace { display: flex; flex-direction: column; gap: 10px; }
+.ctrace { display: flex; gap: 12px; align-items: flex-start; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--blue); border-radius: 12px; padding: 12px 14px; animation: ctin .4s ease both; }
+@keyframes ctin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.ct-n { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--blue-soft); color: var(--blue); font-weight: 700; font-size: .8rem; display: grid; place-items: center; margin-top: 1px; }
+.ct-body { flex: 1; min-width: 0; }
+.ct-think { font-weight: 600; font-size: .93rem; }
+.ct-act { font-family: var(--mono); font-size: .82rem; color: var(--blue); margin-top: 5px; }
+.ct-obs { font-size: .86rem; color: var(--muted); margin-top: 5px; }
+.ct-ref { font-size: .86rem; color: var(--amber); margin-top: 5px; background: var(--amber-soft, var(--action-soft)); border-radius: 8px; padding: 6px 10px; }
+.coach-done { margin-top: 4px; font-size: .92rem; background: var(--brand-soft); border: 1px solid var(--brand); border-radius: 12px; padding: 13px 15px; }
+
 .nav { display: flex; align-items: center; justify-content: space-between; margin-top: 18px; }
 .btn { border: 0; border-radius: 12px; padding: 12px 24px; font-weight: 700; font-size: 1rem; }
 .btn.primary { background: var(--brand); color: #fff; } .btn.primary:disabled { opacity: .4; cursor: default; }

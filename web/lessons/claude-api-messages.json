@@ -153,6 +153,21 @@
           ]
         }
       ]
+    },
+    {
+      "type": "coach",
+      "name": "教练复盘",
+      "steps": [
+        {
+          "kind": "coach",
+          "eyebrow": "⑤ 教练复盘 · 真 Agent 上场",
+          "title": "用一句话说说你的理解 —— 教练会「转圈」帮你查漏",
+          "concept": "Messages API 与对话状态",
+          "intro": "这一步和前面不同：不是写死的流程，而是一个<b>真正的 agent</b>。你写下理解后，学习教练会自己<b>想 → 调工具 → 看结果 → 反思</b>，循环帮你补缺口。看它怎么转：",
+          "placeholder": "比如：对话状态存在 messages 数组里，我每轮把回复和 tool_result append 回去，Claude 才记得……",
+          "cta": "让教练看看 →"
+        }
+      ]
     }
   ]
 }
