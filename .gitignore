@@ -20,3 +20,7 @@ venv/
 .DS_Store
 .idea/
 .vscode/
+
+# 测试用 node 依赖（e2e 浏览器测试，需 npm i）
+node_modules/
+package-lock.json

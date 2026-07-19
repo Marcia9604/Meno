@@ -8,6 +8,20 @@
 
 ---
 
+## v2 · 交互式课程 + 自尊保护反馈（新）
+
+在 RAG/苏格拉底后端之上，新增**数据驱动的交互课**与**自尊保护型反馈**：
+
+- **四步交互课**：理解（微交互）→ 苏格拉底 → 测验（引导式解析）→ 实操。课程内容为 JSON，
+  首个真实模块《Building with the Claude API · Messages API 与 Agent Loop》取自 `deep-learning-data`
+  的深度拆解（非占位）。
+- **自尊保护反馈**（`web/static/js/lesson-core.js`）：答错时**不判错退出**，而是
+  鼓励 + 归因（把难度归到「任务/策略」而非「能力」）+ 肯定已掌握 + 引导重试；连续几次后转为
+  **温和揭示**（仍不算失败）。铁律：任何路径 `locked` 恒为 `false`。
+  - 理论依据：归因再训练（Weiner）、成长型思维（Dweck）、留存优先。
+- **入口**：`/lesson.html?id=claude-api-messages`；课程目录 `GET /api/lessons`。
+- **自测**：`npm run test:core`（逻辑单测，6/6）、`npm run test:e2e`（真浏览器驱动答错流；需先起服务 + `npm i`）。
+
 ## 特性
 
 - **RAG 驱动**：回答与出题都基于检索到的拆解语料，扎根事实、不幻觉。

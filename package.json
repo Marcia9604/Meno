@@ -1,0 +1,15 @@
+{
+  "name": "systematic-learning-for-ai",
+  "version": "0.2.0",
+  "private": true,
+  "description": "交互式 AI 学习课程 —— 前端与测试（后端为 Python/FastAPI）",
+  "directories": { "doc": "docs", "test": "tests" },
+  "scripts": {
+    "test:core": "node tests/test_lesson_core.js",
+    "test:e2e": "node tests/e2e_lesson.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.61.1"
+  },
+  "license": "ISC"
+}

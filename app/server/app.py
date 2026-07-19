@@ -105,6 +105,30 @@ def progress(learner_id: str = "default"):
     return get_tutor().progress(learner_id)
 
 
+@app.get("/api/lessons")
+def lessons():
+    """列出内置的交互课（web/lessons/*.json）。前端课程目录用。"""
+    import json as _json
+
+    out = []
+    ldir = WEB_DIR / "lessons"
+    if ldir.exists():
+        for p in sorted(ldir.glob("*.json")):
+            try:
+                d = _json.loads(p.read_text(encoding="utf-8"))
+                out.append({
+                    "id": d.get("id", p.stem),
+                    "title": d.get("title", p.stem),
+                    "course": d.get("course_zh") or d.get("course", ""),
+                    "module": d.get("module", ""),
+                    "estimate_min": d.get("estimate_min"),
+                    "url": f"/lesson.html?id={d.get('id', p.stem)}",
+                })
+            except (ValueError, OSError):
+                continue
+    return {"lessons": out}
+
+
 @app.post("/api/project")
 def project(req: ProjectRequest):
     """为一个概念生成可动手的实战任务，把知识落到真实应用。"""
