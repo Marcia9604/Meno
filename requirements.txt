@@ -5,7 +5,7 @@ pydantic>=2.6
 
 # RAG
 numpy>=1.26
-sentence-transformers>=2.6   # 本地 embedding（bge-m3）；未安装时自动降级为哈希伪 embedding
+sentence-transformers>=2.6   # 本地 embedding 后端（无 OpenAI key 时）；未安装自动降级为哈希伪 embedding
 
-# 生成（可选）——未配置 ANTHROPIC_API_KEY 时走离线 stub
-anthropic>=0.40
+# OpenAI —— 生成 / 函数调用 / embedding（可选）。未配置 OPENAI_API_KEY 时全部走离线降级。
+openai>=1.40

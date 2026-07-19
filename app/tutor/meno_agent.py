@@ -1,4 +1,6 @@
-"""学习教练 Agent —— 真正的 think → act → observe 循环。
+"""Meno Agent —— 真正的 think → act → observe 循环。
+
+（名字取自柏拉图苏格拉底对话《美诺篇》，讨论「德性能否被教」。）
 
 把「教一个概念」从固定流水线升级为自主 agent（对应 agent 四要素的 2/3/4）：
   #2 工具调用：LLM 自己决定何时调用哪个工具（search_knowledge / grade_answer / make_supplement / finish）
@@ -6,11 +8,10 @@
   #4 反思：对自己的评分做一次自检，发现判得不公就改（reflection）
 
 课程大纲（四步顺序）仍然写死（#1）——本 agent 只在「一个概念内」自主运作，
-不重排课程。这正是这门课自己教的 Messages API agent loop：
-「You own the loop and the tools. Claude owns the reasoning.」
+不重排课程。就是这门课自己教的 agent loop：模型拥有推理，你的代码拥有循环与工具。
 
-无 ANTHROPIC_API_KEY 时，"想下一步"由确定性 planner 兜底（同样跑完整个循环、调同样的工具、
-做同样的反思），便于离线演示与测试；有 key 时换成 Claude 自主 tool-use，行为即真 agent。
+无 OPENAI_API_KEY 时，"想下一步"由确定性 planner 兜底（同样跑完整个循环、调同样的工具、
+做同样的反思），便于离线演示与测试；有 key 时换成 OpenAI 自主函数调用，行为即真 agent。
 """
 from __future__ import annotations
 
@@ -19,10 +20,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Callable
 
-from app import config
 
-
-# ---------- 工具定义（LLM 可调用；带 Anthropic tool schema）----------
+# ---------- 工具定义（LLM 可调用；带 JSON schema）----------
 @dataclass
 class Tool:
     name: str
@@ -47,12 +46,12 @@ class Step:
         return self.__dict__.copy()
 
 
-class CoachAgent:
-    def __init__(self, retriever=None, evaluator=None, supplement_fn=None, claude=None, max_steps: int = 6):
+class MenoAgent:
+    def __init__(self, retriever=None, evaluator=None, supplement_fn=None, llm=None, max_steps: int = 6):
         self._retriever = retriever
         self._evaluator = evaluator
         self._supplement_fn = supplement_fn
-        self._claude = claude
+        self._llm = llm
         self.max_steps = max_steps
         self.tools = self._build_tools()
         self._tool_map = {t.name: t for t in self.tools}
@@ -111,7 +110,7 @@ class CoachAgent:
         if self._supplement_fn is not None:
             return self._supplement_fn(args)
         gap = args.get("gap", "这个薄弱点")
-        return {"supplement": f"针对「{gap}」的补充讲解（离线占位；配 Claude 后为扎根依据的讲解）。",
+        return {"supplement": f"针对「{gap}」的补充讲解（离线占位；配 OpenAI 后为扎根依据的讲解）。",
                 "gap": gap}
 
     # ---------- 主循环：think → act → observe ----------
@@ -149,7 +148,7 @@ class CoachAgent:
             "steps": [s.to_dict() for s in trace],
             "outcome": obs.get("outcome", "max_steps"),
             "final_level": (obs.get("grade") or {}).get("level"),
-            "driver": "claude" if self._claude is not None else "offline-planner",
+            "driver": "openai" if (self._llm is not None and self._llm.available) else "offline-planner",
         }
 
     def _absorb(self, obs: dict, action: str, result: dict) -> None:
@@ -165,7 +164,7 @@ class CoachAgent:
     # ---------- #4 反思：评分自检 ----------
     def _reflect_on_grade(self, answer: str, grade: dict) -> tuple[dict, str]:
         """自检刚才的评分是否公平。发现「答案里其实答对了关键点却被压低分」→ 上调；
-        「答案空泛却给了高分」→ 下调。有 Claude 时可换成 LLM 批判式复评。"""
+        「答案空泛却给了高分」→ 下调。有 OpenAI 时可换成 LLM 批判式复评。"""
         score = grade.get("score", 0)
         ans = (answer or "").strip()
 
@@ -186,8 +185,8 @@ class CoachAgent:
 
     # ---------- think：决定下一步 ----------
     def _plan(self, goal: str, obs: dict, trace: list[Step]) -> dict:
-        if self._claude is not None:
-            plan = self._plan_with_claude(goal, obs, trace)
+        if self._llm is not None and self._llm.available:
+            plan = self._plan_with_openai(goal, obs, trace)
             if plan is not None:
                 return plan
         return self._plan_offline(obs)
@@ -213,22 +212,17 @@ class CoachAgent:
         return {"thought": "补充材料已备好，收尾等待学员重测。", "action": "finish",
                 "args": {"outcome": "remediation_ready", "summary": f"已就「{gap}」生成补充，待重测。"}}
 
-    def _plan_with_claude(self, goal: str, obs: dict, trace: list[Step]) -> dict | None:
-        """真 agent 路径：把工具交给 Claude，由它自主决定下一步（tool-use）。"""
+    def _plan_with_openai(self, goal: str, obs: dict, trace: list[Step]) -> dict | None:
+        """真 agent 路径：把工具交给 OpenAI，由它自主决定下一步（function calling）。"""
         try:
-            sys = (f"你是学习教练 agent。目标：{goal}。你可以调用工具来达成目标：先评分，"
-                   "未达 A 就检索资料并生成补充；达 A 就 finish。每次只决定下一步。")
+            sys = (f"你是 Meno，一个苏格拉底式教学 agent。目标：{goal}。你可以调用工具来达成目标：先评分，"
+                   "未达 A 就检索资料并生成补充；达 A 就 finish。每次只决定下一步，调用一个工具。")
             history = "\n".join(f"- {s.action}: {json.dumps(s.observation, ensure_ascii=False)[:200]}" for s in trace)
-            user = f"当前观察：{json.dumps({k: obs[k] for k in obs}, ensure_ascii=False)[:800]}\n已做过：\n{history or '（无）'}\n决定下一步，调用一个工具。"
-            resp = self._claude.messages.create(
-                model=config.CLAUDE_MODEL, max_tokens=400,
-                tools=[t.schema() for t in self.tools], system=sys,
-                messages=[{"role": "user", "content": user}],
-            )
-            for block in resp.content:
-                if getattr(block, "type", "") == "tool_use":
-                    return {"thought": "（Claude 自主决策）", "action": block.name, "args": dict(block.input or {})}
-            return None
+            user = f"当前观察：{json.dumps({k: obs[k] for k in obs}, ensure_ascii=False)[:800]}\n已做过：\n{history or '（无）'}\n决定下一步。"
+            call = self._llm.call_with_tools(sys, user, [t.schema() for t in self.tools])
+            if call is None:
+                return None
+            return {"thought": "（OpenAI 自主决策）", "action": call["name"], "args": call.get("args", {})}
         except Exception as e:
-            print(f"[coach] Claude 决策失败，回落离线 planner：{e}")
+            print(f"[meno] OpenAI 决策失败，回落离线 planner：{e}")
             return None

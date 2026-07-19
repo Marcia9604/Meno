@@ -1,7 +1,7 @@
 """苏格拉底教学的 Phase 定义。
 
-对应 deep-learning-data/CLAUDE.md 的七阶技能闭环。每个 Phase 给出一段
-行为指令，运行时拼接到 system prompt，约束 Claude 的教学风格。
+对应苏格拉底教学的七阶技能闭环。每个 Phase 给出一段
+行为指令，运行时拼接到 system prompt，约束模型的教学风格。
 """
 from __future__ import annotations
 
@@ -48,7 +48,7 @@ PHASES: dict[str, Phase] = {
 
 DEFAULT_PHASE = "socratic"
 
-# 教学总纲——所有 Phase 共享的铁律（浓缩自 CLAUDE.md 的 Hard Rules）
+# 教学总纲——所有 Phase 共享的铁律（浓缩自苏格拉底教学铁律）
 BASE_SYSTEM = """你是一位苏格拉底式 AI 学习导师，风格借鉴 deeplearning.ai 的引导式教学。
 
 铁律：

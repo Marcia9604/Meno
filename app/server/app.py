@@ -51,7 +51,7 @@ class ProjectRequest(BaseModel):
     course: str | None = None
 
 
-class CoachRequest(BaseModel):
+class MenoRequest(BaseModel):
     concept: str
     answer: str
     learner_id: str = "default"
@@ -64,7 +64,7 @@ def health():
         "status": "ok",
         "index_ready": VectorStore.exists(),
         "data_repo": str(config.DATA_REPO),
-        "claude": bool(config.ANTHROPIC_API_KEY),
+        "openai": bool(config.OPENAI_API_KEY),
     }
 
 
@@ -141,10 +141,10 @@ def project(req: ProjectRequest):
     return get_tutor().project(concept=req.concept, course=req.course)
 
 
-@app.post("/api/coach")
-def coach(req: CoachRequest):
-    """学习教练 Agent：真正的 think→act→observe 循环（自主调工具 + 反思）。返回完整轨迹。"""
-    return get_tutor().coach(concept=req.concept, answer=req.answer, learner_id=req.learner_id)
+@app.post("/api/meno")
+def meno(req: MenoRequest):
+    """Meno Agent：真正的 think→act→observe 循环（自主调工具 + 反思）。返回完整轨迹。"""
+    return get_tutor().meno(concept=req.concept, answer=req.answer, learner_id=req.learner_id)
 
 
 @app.post("/api/chat")

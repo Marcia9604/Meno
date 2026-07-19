@@ -21,12 +21,15 @@ INDEX_DIR = Path(os.environ.get("INDEX_DIR", REPO_ROOT / "data" / "index"))
 VECTORS_PATH = INDEX_DIR / "index.npz"
 CHUNKS_PATH = INDEX_DIR / "chunks.jsonl"
 
-# 本地 embedding 模型（sentence-transformers 名称）。多语言、中文效果好。
+# 本地 embedding 模型（sentence-transformers 名称）。无 OpenAI key 时的离线检索后端。
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "BAAI/bge-m3")
 
-# 生成模型（Claude）。无 ANTHROPIC_API_KEY 时自动降级为 stub。
-CLAUDE_MODEL = os.environ.get("CLAUDE_MODEL", "claude-sonnet-5")
-ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+# ---- OpenAI（生成 + 函数调用 + 可选 embedding）----
+# 无 OPENAI_API_KEY 时各组件自动降级为离线实现，链路仍可跑通。
+OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
+OPENAI_MODEL = os.environ.get("OPENAI_MODEL", "gpt-4o-mini")
+OPENAI_EMBED_MODEL = os.environ.get("OPENAI_EMBED_MODEL", "text-embedding-3-small")
+OPENAI_BASE_URL = os.environ.get("OPENAI_BASE_URL", "")  # 兼容自建/代理端点，可留空
 
 # 分块参数
 CHUNK_MAX_CHARS = int(os.environ.get("CHUNK_MAX_CHARS", "1200"))

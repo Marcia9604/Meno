@@ -11,8 +11,8 @@
 |---|------|------|
 | G1 | **RAG 驱动** | 回答与出题都基于 `deep-learning-data` 中已拆解的语料检索，不凭空生成、不幻觉 |
 | G2 | **苏格拉底式教学** | 借鉴 deeplearning.ai 的 agent 思路 + 本仓库 `CLAUDE.md` 的 Phase 0–8 教学闭环：引导提问 → 压力测试 → 费曼评估，而非直接授课 |
-| G3 | **中文优先** | 语料以中文为主，检索用本地多语言 embedding（bge-m3），生成用 Claude |
-| G4 | **本地可离线索引** | embedding 全程本地，零 API 成本；只有生成环节调用 Claude |
+| G3 | **中文优先** | 语料以中文为主，检索用本地多语言 embedding（bge-m3），生成用 OpenAI |
+| G4 | **本地可离线索引** | embedding 全程本地，零 API 成本；只有生成环节调用 OpenAI |
 | G5 | **HTML 前端** | 轻量对话式界面，无需前端构建链 |
 | G6 | **数据与应用分离** | 语料在 `deep-learning-data` repo，应用在本 repo，通过路径配置解耦 |
 
@@ -36,7 +36,7 @@
 │  ┌────────────────┐  │      │  ┌──────────────────────────┐  │
 │  │ chunker        │  │      │  │ Phase 0–8 状态机          │  │
 │  │ embeddings     │  │◄─────┤  │ (Socratic loop)          │  │
-│  │ store (向量)    │  │ 检索 │  │ Claude 生成 + 引用注入    │  │
+│  │ store (向量)    │  │ 检索 │  │ OpenAI 生成 + 引用注入    │  │
 │  │ retriever      │  │      │  └──────────────────────────┘  │
 │  └────────────────┘  │      └────────────────────────────────┘
 └──────────┬───────────┘
@@ -61,7 +61,7 @@
 | 后端 | **FastAPI + Uvicorn** | 异步、SSE 友好、与 Python 数据/ML 生态一致 |
 | Embedding | **BAAI/bge-m3**（sentence-transformers） | 多语言、中文效果好、可本地离线、零成本 |
 | 向量存储 | **本地 numpy 余弦检索**（`.npz` + `.jsonl`） | 骨架阶段零外部依赖、透明可读；语料规模（数千 chunk）下毫秒级。规模变大时可平替 LanceDB / Chroma（见 §8） |
-| 生成 | **Claude（anthropic SDK）** | 中文生成质量高、指令跟随强；无 key 时降级为 stub |
+| 生成 | **OpenAI（openai SDK）** | 中文生成质量高、指令跟随强；无 key 时降级为 stub |
 | 前端 | **原生 HTML/CSS/JS** | 无构建链、直接由后端托管静态文件 |
 
 > **可插拔原则**：embedding 与生成两端都定义了抽象接口，均带**离线降级实现**（哈希伪 embedding / stub 生成），因此**没有模型和 API key 也能把整条链路跑通**，便于验证架构。
@@ -83,7 +83,7 @@ deep-learning-data/Content Analysis/**/*.md
 用户消息 + 当前课程/模块上下文
   → retriever：query embedding → top-k 余弦检索（可按课程过滤）
   → tutor.agent：根据当前 Phase 组装 Prompt（检索片段作为"依据"注入）
-  → Claude 流式生成苏格拉底式引导 / 压力测试题 / 费曼评估
+  → OpenAI 流式生成苏格拉底式引导 / 压力测试题 / 费曼评估
   → SSE 推送到前端，附带引用来源（课程/文件/标题）
 ```
 
@@ -107,7 +107,7 @@ Systematic-Learning-for-AI/
 │   │   └── retriever.py         # 查询检索（top-k + 课程过滤）
 │   ├── tutor/
 │   │   ├── phases.py            # Phase 0–8 定义与每阶段 system prompt
-│   │   └── agent.py             # 苏格拉底 Agent：状态 + Claude 调用 + 引用
+│   │   └── agent.py             # 苏格拉底 Agent：状态 + OpenAI 调用 + 引用
 │   └── server/
 │       └── app.py               # FastAPI：路由 + 静态托管 + SSE
 ├── web/
@@ -141,7 +141,7 @@ Systematic-Learning-for-AI/
 教学不再是无状态单轮，而是一个带记忆的闭环：
 
 ```
-学生回答 → mastery 评估（Claude 对照检索依据打分 / 离线启发式降级）
+学生回答 → mastery 评估（OpenAI 对照检索依据打分 / 离线启发式降级）
          → A(≥90) 翻页  ·  B(70-89) 补充重测  ·  C(<70) 回溯  ·  <60 完整重修
          → progress 持久化（每模块 phase/mastery/评分历史）
          → A 级则 scheduler 按艾宾浩斯间隔写入复习计划（+1/+3/+7/+14/+30 天）

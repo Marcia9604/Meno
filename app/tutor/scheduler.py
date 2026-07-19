@@ -1,6 +1,6 @@
 """艾宾浩斯复习调度。
 
-对应 CLAUDE.md §A1：模块达 A（≥90）后写入 review_schedule.json，按间隔表排下次复习。
+复习调度规则：模块达 A（≥90）后写入 review_schedule.json，按间隔表排下次复习。
 间隔（review_count → 天数）：0→1, 1→3, 2→7, 3→14, 4+→30。
 
 调度文件默认落到本 repo 的 data/review_schedule.json；也可通过 SCHEDULE_PATH 指到

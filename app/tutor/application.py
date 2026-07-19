@@ -4,7 +4,7 @@
 每个概念学完后，基于检索到的课程依据生成一个**具体、可动手、有验收标准**的小项目/
 代码任务，而不是空泛的"想一个商业案例"。
 
-Claude 可用时生成扎根依据的任务；否则用离线模板降级（结构真实、内容占位）。
+OpenAI 可用时生成扎根依据的任务；否则用离线模板降级（结构真实、内容占位）。
 """
 from __future__ import annotations
 
@@ -52,17 +52,17 @@ _PROJECT_SYSTEM = """你是一位"把 AI 知识落到真实应用"的实战教�
 
 
 class ApplicationEngine:
-    def __init__(self, claude=None):
-        self._claude = claude
+    def __init__(self, llm=None):
+        self._llm = llm
 
     def make_project(self, concept: str, context_blocks: list[str]) -> Project:
-        if self._claude is not None:
-            p = self._with_claude(concept, context_blocks)
+        if self._llm is not None and self._llm.available:
+            p = self._with_llm(concept, context_blocks)
             if p is not None:
                 return p
         return self._offline(concept)
 
-    def _with_claude(self, concept, context_blocks) -> Project | None:
+    def _with_llm(self, concept, context_blocks) -> Project | None:
         context = "\n\n".join(context_blocks) if context_blocks else "（无检索依据）"
         user = (
             f"【课程依据】\n{context}\n\n"
@@ -70,15 +70,7 @@ class ApplicationEngine:
             "请设计一个可动手的小项目并输出 JSON。"
         )
         try:
-            resp = self._claude.messages.create(
-                model=config.CLAUDE_MODEL,
-                max_tokens=900,
-                system=_PROJECT_SYSTEM,
-                messages=[{"role": "user", "content": user}],
-            )
-            text = "".join(
-                b.text for b in resp.content if getattr(b, "type", "") == "text"
-            )
+            text = self._llm.complete(_PROJECT_SYSTEM, user, max_tokens=900)
             d = _extract_json(text)
             return Project(
                 concept=concept,
@@ -91,11 +83,11 @@ class ApplicationEngine:
                 stretch=d.get("stretch", ""),
             )
         except Exception as e:
-            print(f"[application] Claude 生成失败，回落离线模板：{e}")
+            print(f"[application] OpenAI 生成失败，回落离线模板：{e}")
             return None
 
     def _offline(self, concept: str) -> Project:
-        """离线降级：真实结构 + 占位内容，证明链路。配 Claude 后为扎根依据的真任务。"""
+        """离线降级：真实结构 + 占位内容，证明链路。配 OpenAI 后为扎根依据的真任务。"""
         return Project(
             concept=concept,
             title=f"用一个真实小项目实践「{concept}」",
@@ -107,7 +99,7 @@ class ApplicationEngine:
                 "跑通并记录一个可观察的结果（图/指标/输出）",
                 "写 3 句话说明这个结果如何印证了这个概念",
             ],
-            starter_hints=["配置 ANTHROPIC_API_KEY 后可得到扎根课程依据的具体任务与数据源建议"],
+            starter_hints=["配置 OPENAI_API_KEY 后可得到扎根课程依据的具体任务与数据源建议"],
             success_criteria=["代码能跑出结果", "能用大白话解释结果与概念的关系"],
             stretch="把这个小项目改造成能给别人看的 demo",
             approximate=True,

@@ -60,13 +60,38 @@ class HashEmbedder:
         return out / norms
 
 
-def get_embedder(allow_fallback: bool = True) -> Embedder:
-    """优先真实模型，失败则降级。
+class OpenAIEmbedder:
+    """OpenAI embedding（text-embedding-3-*）。需要 OPENAI_API_KEY。"""
 
-    EMBED_MODEL 可以是 HuggingFace 名称（BAAI/bge-m3）或本地已下载的目录路径。
-    国内网络可设 HF_ENDPOINT=https://hf-mirror.com 走镜像。
+    def __init__(self, model_name: str = config.OPENAI_EMBED_MODEL):
+        from openai import OpenAI
+
+        self._client = OpenAI(api_key=config.OPENAI_API_KEY, base_url=config.OPENAI_BASE_URL or None)
+        self.name = f"openai:{model_name}"
+        self.model_name = model_name
+        self.dim = 1536  # text-embedding-3-small
+
+    def encode(self, texts: list[str]) -> np.ndarray:
+        resp = self._client.embeddings.create(model=self.model_name, input=texts)
+        vecs = np.array([d.embedding for d in resp.data], dtype=np.float32)
+        norms = np.linalg.norm(vecs, axis=1, keepdims=True)
+        norms[norms == 0] = 1.0
+        return vecs / norms
+
+
+def get_embedder(allow_fallback: bool = True) -> Embedder:
+    """检索后端优先级：OpenAI（有 key）→ 本地 bge-m3 → 哈希降级。
+
+    配 OPENAI_API_KEY 时用 OpenAI embedding；否则用本地 sentence-transformers
+    （EMBED_MODEL 可为 HuggingFace 名称或本地路径，国内可设 HF_ENDPOINT 走镜像）。
     首次构建索引若想强制用真模型（不静默降级），设 allow_fallback=False。
+    注意：换 embedder 后维度不同，需重建索引（python scripts/build_index.py）。
     """
+    if config.OPENAI_API_KEY:
+        try:
+            return OpenAIEmbedder()
+        except Exception as e:
+            print(f"[embeddings] OpenAI embedding 不可用（{e.__class__.__name__}），尝试本地模型。")
     try:
         return LocalEmbedder()
     except Exception as e:  # 未安装 / 未下载模型 / 网络被拦

@@ -4,7 +4,7 @@
   "use strict";
   var Core = window.LessonCore;
   var qs = new URLSearchParams(location.search);
-  var LESSON_ID = qs.get("id") || "claude-api-messages";
+  var LESSON_ID = qs.get("id") || "openai-agent-loop";
 
   var shell = document.getElementById("shell");
   var mastered = []; // 已掌握技能清单（答对累积），供反馈回指
@@ -15,7 +15,7 @@
     .catch(function (e) { shell.innerHTML = '<div class="loading">⚠️ 加载失败：' + esc(e.message) + "</div>"; });
 
   function start(lesson) {
-    document.title = lesson.title + " · 领航 AI";
+    document.title = lesson.title + " · Meno";
     // 扁平化：phases -> steps（带 phase 序号/名）
     var phaseTypes = [], steps = [];
     lesson.phases.forEach(function (ph, pi) {
@@ -141,14 +141,14 @@
       runBtn.addEventListener("click", function () {
         var answer = (ta.value || "").trim();
         if (!answer) { ta.focus(); return; }
-        runBtn.disabled = true; runBtn.textContent = "教练在思考…";
-        traceEl.innerHTML = "<div class='coach-thinking'>🧠 教练 agent 启动 think → act → observe 循环…</div>";
-        fetch("/api/coach", {
+        runBtn.disabled = true; runBtn.textContent = "Meno 在思考…";
+        traceEl.innerHTML = "<div class='coach-thinking'>🧠 Meno agent 启动 think → act → observe 循环…</div>";
+        fetch("/api/meno", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ concept: s.concept, answer: answer })
         }).then(function (r) { return r.json(); }).then(function (d) {
           traceEl.innerHTML = "<div class='coach-meta'>🎯 " + esc(d.goal) +
-            " · 驱动：<b>" + (d.driver === "claude" ? "Claude 自主决策" : "离线 planner") +
+            " · 驱动：<b>" + (d.driver === "openai" ? "OpenAI 自主决策" : "离线 planner") +
             "</b> · 终点：<b>" + esc(d.outcome) + "</b></div>";
           var steps = d.steps || [];
           (function reveal(i) {
@@ -173,7 +173,7 @@
           })(0);
           runBtn.textContent = "再试一次（换个说法）"; runBtn.disabled = false;
         }).catch(function (e) {
-          traceEl.innerHTML = "<div class='coach-thinking'>⚠️ 教练调用失败：" + esc(e.message) + "</div>";
+          traceEl.innerHTML = "<div class='coach-thinking'>⚠️ Meno 调用失败：" + esc(e.message) + "</div>";
           runBtn.disabled = false; runBtn.textContent = s.cta;
         });
       });

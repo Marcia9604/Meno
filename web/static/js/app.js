@@ -27,7 +27,7 @@ async function init() {
     setStatus(
       health.index_ready ? "ok" : "err",
       health.index_ready
-        ? health.claude ? "就绪 · Claude 已启用" : "就绪 · 离线演示模式"
+        ? health.openai ? "就绪 · OpenAI 已启用" : "就绪 · 离线演示模式"
         : "索引未构建，请先运行 build_index.py"
     );
 
@@ -223,7 +223,7 @@ async function submitGrade(answer) {
     if (g.missing && g.missing.length)
       html += `<div class="grade-note">遗漏点：${g.missing.map(esc).join("、")}</div>`;
     if (r.review) html += `<div class="grade-note">🔁 已排复习：${r.review.next_review}</div>`;
-    if (g.approximate) html += `<div class="grade-note approx">（离线近似评分，配置 Claude 获得真实评估）</div>`;
+    if (g.approximate) html += `<div class="grade-note approx">（离线近似评分，配置 OPENAI_API_KEY 获得真实评估）</div>`;
     addCard(html);
 
     selectPhase(r.next_phase);
@@ -256,7 +256,7 @@ async function makeProject() {
     if (p.starter_hints?.length) html += `<div class="proj-h">起步提示</div><ul>${list(p.starter_hints)}</ul>`;
     if (p.success_criteria?.length) html += `<div class="proj-h">验收标准</div><ul>${list(p.success_criteria)}</ul>`;
     if (p.stretch) html += `<div class="proj-h">进阶（选做）</div><div>${esc(p.stretch)}</div>`;
-    if (p.approximate) html += `<div class="grade-note approx">（离线模板，配置 Claude 得到扎根课程依据的具体任务）</div>`;
+    if (p.approximate) html += `<div class="grade-note approx">（离线模板，配置 OPENAI_API_KEY 得到扎根课程依据的具体任务）</div>`;
     addCard(html);
   } catch (e) {
     addCard("⚠️ 生成失败：" + esc(e.message));
