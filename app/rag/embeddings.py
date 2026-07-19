@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import hashlib
+import re
 from typing import Protocol
 
 import numpy as np
@@ -45,14 +46,26 @@ class HashEmbedder:
     检索质量远低于真实模型——生产务必用 LocalEmbedder。
     """
 
-    def __init__(self, dim: int = 256):
+    _CJK = re.compile(r"[一-鿿]")
+    _WORD = re.compile(r"[a-z0-9]+")
+
+    def __init__(self, dim: int = 512):
         self.dim = dim
         self.name = f"hash-fallback-{dim}d"
+
+    def _tokens(self, text: str) -> list[str]:
+        """英文按词、中文按「单字 + 相邻双字」切——中文无空格，靠字/双字才有重合度。"""
+        text = text.lower()
+        toks = self._WORD.findall(text)
+        chars = self._CJK.findall(text)
+        toks.extend(chars)
+        toks.extend(chars[i] + chars[i + 1] for i in range(len(chars) - 1))
+        return toks
 
     def encode(self, texts: list[str]) -> np.ndarray:
         out = np.zeros((len(texts), self.dim), dtype=np.float32)
         for i, t in enumerate(texts):
-            for tok in t.split():
+            for tok in self._tokens(t):
                 h = int(hashlib.md5(tok.encode("utf-8")).hexdigest(), 16)
                 out[i, h % self.dim] += 1.0
         norms = np.linalg.norm(out, axis=1, keepdims=True)

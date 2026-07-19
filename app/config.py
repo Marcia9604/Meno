@@ -7,14 +7,12 @@ from pathlib import Path
 # 本 repo 根目录
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
-# 语料库：deep-learning-data repo。默认假设与本 repo 同级克隆。
-DATA_REPO = Path(os.environ.get("DATA_REPO", REPO_ROOT.parent / "deep-learning-data"))
+# 语料库：默认用仓库自带的原创示例语料（AI / 金融 / 效率），clone 下来即可跑。
+# 想用自己的语料：设 DATA_REPO 指向目录，并用 CORPUS_DIRS 指定其中的子目录（逗号分隔）。
+DATA_REPO = Path(os.environ.get("DATA_REPO", REPO_ROOT / "data" / "sample_corpus"))
 
-# 语料中要索引的子目录（相对 DATA_REPO）
-CORPUS_DIRS = [
-    "Content Analysis",   # 拆解引擎产物（主语料）
-    "learning_path",      # 苏格拉底教学文档
-]
+# 语料中要索引的子目录（相对 DATA_REPO，逗号分隔）。默认对应示例语料的三个主题目录。
+CORPUS_DIRS = [d.strip() for d in os.environ.get("CORPUS_DIRS", "AI,Finance,Productivity").split(",") if d.strip()]
 
 # 索引持久化位置
 INDEX_DIR = Path(os.environ.get("INDEX_DIR", REPO_ROOT / "data" / "index"))
