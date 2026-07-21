@@ -14,6 +14,24 @@ Learner's NotebookLM notebook
 → local learning memory + spaced retrieval reviews
 ```
 
+## How Codex and GPT-5.6 were used
+
+**Codex is Meno's agent workspace and execution environment.** It reads the repository contract,
+routes each request to the correct skill, calls the NotebookLM CLI, writes the generated teaching
+package, runs validation tools, and persists learner progress. Because the workflow lives in the
+repository, the same teaching agent can be cloned and used without a custom frontend.
+
+**GPT-5.6 provides the reasoning behind the workflow.** During content analysis, it interprets
+NotebookLM-grounded responses, identifies the structure and prerequisites of the material, and turns
+them into focused teaching modules. During MasteryLoop, it diagnoses the learner's mental model,
+selects Socratic questions, creates variations and counterexamples, evaluates answers against the
+module-specific checklist, and changes teaching strategy when evidence exposes a gap.
+
+The model does not control everything. Deterministic Python tools validate every generated module,
+store each learner response, protect concurrent state updates, and enforce the five-part mastery
+gate. This separation lets GPT-5.6 handle semantic teaching decisions while code protects the
+workflow's consistency, privacy, and resumability.
+
 ## Required setup: install NotebookLM CLI
 
 **NotebookLM CLI is a required dependency.** Without an installed and authenticated CLI, Meno
