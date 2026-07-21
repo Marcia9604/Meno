@@ -1,0 +1,4 @@
+interface:
+  display_name: "Teach with MasteryLoop"
+  short_description: "Run Meno’s evidence-based teaching and mastery loop."
+  default_prompt: "Use $teach-mastery-loop to teach me this module until I show mastery."

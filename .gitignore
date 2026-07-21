@@ -1,0 +1,21 @@
+# NotebookLM analysis packages are generated locally
+Content Analysis/
+
+# Agent-native learner state: private, local, and never shared across clones
+state/
+courses.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Environment
+.env
+
+# Editors and operating system
+.DS_Store
+.idea/
+.vscode/

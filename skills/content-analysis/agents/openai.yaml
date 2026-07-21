@@ -1,0 +1,4 @@
+interface:
+  display_name: "Analyse Learning Content"
+  short_description: "Turn source material into Meno teaching assets."
+  default_prompt: "Use $content-analysis to turn this prepared course into Meno teaching modules."
