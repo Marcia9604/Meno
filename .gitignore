@@ -1,10 +1,9 @@
-# 索引生成物
-data/index/*.npz
-data/index/*.jsonl
+# NotebookLM analysis packages are generated locally
+Content Analysis/
 
-# 学习者状态（运行时生成）
-data/progress/
-data/review_schedule.json
+# Agent-native learner state: private, local, and never shared across clones
+state/
+courses.local.json
 
 # Python
 __pycache__/
@@ -13,14 +12,10 @@ __pycache__/
 venv/
 *.egg-info/
 
-# 环境
+# Environment
 .env
 
-# 编辑器/系统
+# Editors and operating system
 .DS_Store
 .idea/
 .vscode/
-
-# 测试用 node 依赖（e2e 浏览器测试，需 npm i）
-node_modules/
-package-lock.json

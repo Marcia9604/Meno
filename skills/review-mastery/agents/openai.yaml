@@ -1,0 +1,4 @@
+interface:
+  display_name: "Review Mastery"
+  short_description: "Run spaced retrieval review and update learner evidence."
+  default_prompt: "Use $review-mastery to run my due MasteryLoop reviews."
