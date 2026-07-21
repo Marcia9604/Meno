@@ -29,6 +29,10 @@ Before writing analysis files, use `scripts/nlm_query.sh <notebook-id> "<questio
 3. teachable mechanisms, examples, limits, misconceptions, and observable mastery evidence;
 4. every additional branch-specific answer required by the selected S/B/V/Full-series reference.
 
+The query wrapper retries transient failures and emits output only when NotebookLM returns valid
+JSON containing both a non-empty answer and non-empty `sources_used`. If it exits non-zero, stop the
+analysis; never use an empty, malformed, error, or ungrounded response to create teaching assets.
+
 Keep the notebook ID and a concise query log in the first analysis file. Each log entry records
 the question, relevant source IDs when available, and the grounded conclusion used downstream.
 If NotebookLM cannot support a claim, mark the gap; do not fill it from memory or by silently

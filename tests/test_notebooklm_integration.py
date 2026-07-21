@@ -42,7 +42,9 @@ def main() -> None:
         NOTEBOOK_ID,
         "State the number of available sources and name one supported topic in one sentence.",
     )
-    assert queried.stdout.strip(), "NotebookLM returned an empty grounded query response"
+    response = json.loads(queried.stdout)
+    assert response.get("answer", "").strip(), "NotebookLM returned an empty answer"
+    assert response.get("sources_used"), "NotebookLM returned no grounding sources"
     print(f"PASS: NotebookLM read-only smoke test completed with {len(sources)} source(s)")
 
 

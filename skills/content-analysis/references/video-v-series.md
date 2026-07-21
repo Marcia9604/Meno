@@ -1,14 +1,17 @@
 # Single-video branch — V series
 
 Write under Content Analysis/Video_<video-name>/ using the common header and V identifiers.
-Every factual claim, quote, and recommendation must include a timestamp from NotebookLM.
+Every factual claim, quote, and recommendation must include a NotebookLM timestamp when the source
+provides one. When NotebookLM exposes no timestamps, use the source ID plus citation or passage anchors
+and state `timestamps unavailable` in the package. Never invent timecodes.
 
-1. **V01** — identify video type, speaker claim, and a timestamped segment map.
+1. **V01** — identify video type, speaker claim, and a timestamped segment map, or a citation-anchored
+   sequential map when the source contains no timestamps.
 2. **V02** — analyse each segment with six questions: topic; mechanism/claim; example/data;
    quote + timestamp; learner value; filler or skippable material.
 3. **V03** — extract three to five takeaways plus one callable method or reproducible step list.
-4. **V04** — create a timestamped rewatch list, three-sentence outsider explanation, and one
-   concrete application action.
+4. **V04** — create a timestamped rewatch list when possible; otherwise create a citation-anchored
+   revisit list. Add a three-sentence outsider explanation and one concrete application action.
 5. **V05** — define Accuracy, Variation, Feynman, Transfer, and Communication evidence for each
    teachable segment or method.
 

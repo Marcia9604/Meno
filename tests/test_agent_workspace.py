@@ -100,6 +100,70 @@ def check_setup_preflight() -> None:
     assert "SKIP: set MENO_TEST_NOTEBOOK_ID" in integration.stdout
 
 
+def check_grounded_query_guard() -> None:
+    wrapper = ROOT / "skills" / "content-analysis" / "scripts" / "nlm_query.sh"
+    with tempfile.TemporaryDirectory() as temp:
+        temp_path = Path(temp)
+        fake_nlm = temp_path / "nlm"
+        counter = temp_path / "count"
+        fake_nlm.write_text(
+            "#!/bin/sh\n"
+            "count=0\n"
+            "if [ -f \"$FAKE_NLM_COUNT\" ]; then count=$(sed -n '1p' \"$FAKE_NLM_COUNT\"); fi\n"
+            "count=$((count + 1))\n"
+            "echo \"$count\" > \"$FAKE_NLM_COUNT\"\n"
+            "case \"$FAKE_NLM_MODE\" in\n"
+            "  empty_then_success)\n"
+            "    if [ \"$count\" -eq 1 ]; then exit 0; fi;;\n"
+            "  ungrounded_then_success)\n"
+            "    if [ \"$count\" -eq 1 ]; then\n"
+            "      echo '{\"answer\":\"plausible but unsupported\",\"sources_used\":[]}'\n"
+            "      exit 0\n"
+            "    fi;;\n"
+            "  always_ungrounded)\n"
+            "    echo '{\"answer\":\"plausible but unsupported\",\"sources_used\":[]}'\n"
+            "    exit 0;;\n"
+            "  error_json)\n"
+            "    echo '{\"status\":\"error\",\"error\":\"simulated failure\"}'\n"
+            "    exit 0;;\n"
+            "esac\n"
+            "echo '{\"answer\":\"grounded answer\",\"sources_used\":[\"source-1\"]}'\n",
+            encoding="utf-8",
+        )
+        fake_nlm.chmod(0o755)
+
+        def query(mode: str, attempts: int = 3) -> subprocess.CompletedProcess[str]:
+            counter.unlink(missing_ok=True)
+            env = {
+                **os.environ,
+                "PATH": f"{temp_path}:/usr/bin:/bin",
+                "FAKE_NLM_MODE": mode,
+                "FAKE_NLM_COUNT": str(counter),
+                "MENO_NLM_QUERY_ATTEMPTS": str(attempts),
+                "MENO_NLM_RETRY_DELAY_SECONDS": "0.001",
+            }
+            return subprocess.run(
+                ["/bin/bash", str(wrapper), "notebook-test", "focused question"],
+                cwd=ROOT, env=env, check=False, text=True, capture_output=True,
+            )
+
+        empty_retry = query("empty_then_success")
+        assert empty_retry.returncode == 0, empty_retry.stderr
+        assert json.loads(empty_retry.stdout)["sources_used"] == ["source-1"]
+        assert counter.read_text(encoding="utf-8").strip() == "2"
+
+        grounding_retry = query("ungrounded_then_success")
+        assert grounding_retry.returncode == 0, grounding_retry.stderr
+        assert json.loads(grounding_retry.stdout)["answer"] == "grounded answer"
+        assert "without source grounding" in grounding_retry.stderr
+
+        for mode in ("always_ungrounded", "error_json"):
+            rejected = query(mode, attempts=2)
+            assert rejected.returncode != 0
+            assert not rejected.stdout
+            assert "content analysis has stopped" in rejected.stderr
+
+
 def check_workspace() -> None:
     catalog = json.loads((ROOT / "courses.json").read_text(encoding="utf-8"))
     assert catalog == {"default_course": "", "courses": {}}
@@ -153,6 +217,15 @@ def check_workspace() -> None:
     assert "Teaching is multilingual" in agent_contract
     assert CONTENT_TOOL.exists()
     assert (ROOT / "tests" / "test_notebooklm_integration.py").exists()
+    query_wrapper = (
+        ROOT / "skills" / "content-analysis" / "scripts" / "nlm_query.sh"
+    ).read_text(encoding="utf-8")
+    assert 'nlm_grounded_query.py" "$1" "$2"' in query_wrapper
+    query_guard = (
+        ROOT / "skills" / "content-analysis" / "scripts" / "nlm_grounded_query.py"
+    ).read_text(encoding="utf-8")
+    assert 'payload.get("sources_used")' in query_guard
+    assert "content analysis has stopped" in query_guard
 
     prohibited_pipeline_markers = (
         "yt-dlp", "faster.whisper", "course.getLessonVideoSubtitle",
@@ -176,6 +249,11 @@ def check_workspace() -> None:
         assert all(criterion in text for criterion in (
             "Accuracy", "Variation", "Feynman", "Transfer", "Communication",
         ))
+    video_reference = (
+        ROOT / "skills" / "content-analysis" / "references" / "video-v-series.md"
+    ).read_text(encoding="utf-8")
+    assert "timestamps unavailable" in video_reference
+    assert "Never invent timecodes" in video_reference
 
 
 def check_mastery_gate() -> None:
@@ -547,6 +625,7 @@ def check_content_package_validation() -> None:
 if __name__ == "__main__":
     check_english_only()
     check_setup_preflight()
+    check_grounded_query_guard()
     check_workspace()
     check_content_package_validation()
     check_catalog_registration()
